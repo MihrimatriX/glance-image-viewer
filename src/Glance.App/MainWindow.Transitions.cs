@@ -149,8 +149,14 @@ public sealed partial class MainWindow
     /// <summary>Remembers where the clicked card sits so the image can grow out of it.</summary>
     private void CaptureHero(FilmItem item)
     {
-        if (!_uiSettings.AnimationsEnabled || Comparing || _slideshow
-            || FilmStrip.ContainerFromItem(item) is not SelectorItem { ContentTemplateRoot: FrameworkElement card })
+        if (FilmStrip.ContainerFromItem(item) is SelectorItem { ContentTemplateRoot: FrameworkElement card })
+            CaptureHero(card);
+    }
+
+    /// <summary>Remembers where <paramref name="card"/> sits, so the next image grows out of it (film strip or gallery).</summary>
+    private void CaptureHero(FrameworkElement card)
+    {
+        if (!_uiSettings.AnimationsEnabled || Comparing || _slideshow)
             return;
         var bounds = card.TransformToVisual(Canvas).TransformBounds(new Rect(0, 0, card.ActualWidth, card.ActualHeight));
         _heroFrom = new Rect(bounds.X * DpiScale, bounds.Y * DpiScale, bounds.Width * DpiScale, bounds.Height * DpiScale);

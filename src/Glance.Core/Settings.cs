@@ -26,7 +26,8 @@ public sealed record Settings(
     bool SortDescending = false,
     WindowBounds? Window = null,
     TransitionKind Transition = TransitionKind.Slide,
-    bool ZenMode = false)
+    bool ZenMode = false,
+    int GallerySize = GalleryLayout.DefaultLevel)
 {
     /// <summary>Folder for settings and logs: %LOCALAPPDATA%\Glance.</summary>
     public static string DataFolder { get; } =

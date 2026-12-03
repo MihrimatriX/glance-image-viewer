@@ -211,4 +211,14 @@
   <data name="Settings_TransitionZoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="Settings_TransitionParallax" xml:space="preserve"><value>Parallax (slides over)</value></data>
   <data name="Settings_TransitionNone" xml:space="preserve"><value>None</value></data>
+  <data name="GalleryButton.Label" xml:space="preserve"><value>Gallery (G)</value></data>
+  <data name="GalleryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Gallery (G)</value></data>
+  <data name="MenuGallery.Text" xml:space="preserve"><value>Gallery</value></data>
+  <data name="Sc_Gallery" xml:space="preserve"><value>Gallery: the whole folder as thumbnails; + / − or Ctrl+wheel resize</value></data>
+  <data name="Gallery_Count" xml:space="preserve"><value>{0} images</value></data>
+  <data name="GallerySizeSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Thumbnail size</value></data>
+  <data name="GallerySizeSlider.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Thumbnail size (+ / −, Ctrl+wheel)</value></data>
+  <data name="GalleryCloseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close (G, Esc)</value></data>
+  <data name="GalleryCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close gallery</value></data>
+  <data name="GalleryGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Images in this folder</value></data>
 </root>
