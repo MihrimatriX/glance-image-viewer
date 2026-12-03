@@ -168,7 +168,99 @@
   footer { border-top: 1px solid var(--rule); padding: 36px 0; font-size: 15px; color: var(--graphite); }
   footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
-  @media (prefers-reduced-motion: reduce) { .rise, .aura { animation: none; } html { scroll-behavior: auto; } }
+  .ver { font: 500 12px var(--mono); color: var(--stage-muted); text-decoration: none; border: 1px solid var(--stage-rule);
+    border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+  .ver:hover { color: var(--stage-ink); }
+  .ver[hidden] { display: none; }
+
+  /* ---------- tour: the app's modes, acted out with photos from the same shoot ---------- */
+  .tour { background: var(--stage); color: var(--stage-ink); --accent: #A3A6FF; --rule: var(--stage-rule); --graphite: var(--stage-muted);
+    border-top: 0; overflow: hidden; }
+  .tour-grid { display: grid; grid-template-columns: minmax(250px, 1fr) 2.1fr; gap: 56px; align-items: center; margin-top: 56px; }
+  .tabs { display: grid; gap: 6px; }
+  .tab { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 16px 18px;
+    border-radius: 12px; border: 1px solid transparent; transition: background .2s, border-color .2s; }
+  .tab:hover { background: #ffffff0a; }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tab[aria-pressed="true"] { background: #ffffff0f; border-color: var(--stage-rule); }
+  .tab b { font-weight: 600; font-size: 17px; }
+  .tab kbd { align-self: start; background: transparent; border-color: var(--stage-rule); color: var(--stage-muted); }
+  .tab small { grid-column: 1 / -1; color: var(--stage-muted); font-size: 15px; line-height: 1.5; }
+  .tab[aria-pressed="true"] kbd { color: var(--stage-ink); border-color: #4A4F5A; }
+
+  .window { position: relative; aspect-ratio: 16 / 10.4; border-radius: 12px; overflow: hidden; isolation: isolate;
+    background: #1A1C21; border: 1px solid #2E323B; box-shadow: 0 40px 90px -40px #000; }
+  .window .glow { position: absolute; inset: -20%; width: 140%; height: 140%; max-width: none; object-fit: cover; z-index: -1;
+    filter: blur(60px) saturate(1.6); opacity: .35; transition: opacity .6s; }
+  .titlebar { position: absolute; inset: 0 0 auto; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    font-size: 12px; color: var(--stage-muted); transition: opacity .4s, transform .5s cubic-bezier(.2,.9,.3,1); z-index: 3; }
+  .titlebar img { width: 14px; height: 14px; }
+  .titlebar i { margin-left: auto; display: flex; gap: 22px; }
+  .titlebar i::before, .titlebar i::after { content: ''; width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 1px; }
+  .titlebar i::before { height: 0; border-width: 1px 0 0; align-self: center; }
+  .mode { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
+  .mode.on { opacity: 1; visibility: visible; transition: opacity .45s; }
+
+  /* viewer: spring slide between photos, card film strip follows */
+  .frame { position: absolute; inset: 42px 9% 92px; overflow: hidden; border-radius: 3px; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(105%);
+    transition: transform .9s cubic-bezier(.3,1.25,.4,1), opacity .9s; }
+  .frame img.cur { transform: none; }
+  .frame img.out { transform: translateX(-34%); opacity: 0; }
+  .strip { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px;
+    border-radius: 8px; background: #23262Dcc; border: 1px solid #ffffff14; }
+  .strip img { width: clamp(28px, 4.6vw, 52px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; opacity: .55;
+    transition: transform .6s cubic-bezier(.3,1.4,.4,1), opacity .3s, outline-color .3s; outline: 2px solid transparent; outline-offset: 1px; }
+  .strip img.cur { transform: scale(1.14) translateY(-2px); opacity: 1; outline-color: var(--accent); }
+  .toolbar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); height: 28px; width: min(62%, 420px);
+    border-radius: 7px; background: #23262Dcc; border: 1px solid #ffffff14; display: flex; align-items: center; justify-content: space-evenly; transition: transform .5s cubic-bezier(.2,.9,.3,1), opacity .4s; }
+  .toolbar span { width: 10px; height: 10px; border: 1.5px solid #C9CCD3; border-radius: 2px; opacity: .8; }
+  .toolbar span:nth-child(3n) { border-radius: 50%; }
+
+  /* gallery: thumbnails ripple in from the current photo */
+  .grid { position: absolute; inset: 46px 4% 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-content: start; }
+  .grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; }
+  .mode.on .grid img { animation: ripple .7s cubic-bezier(.3,1.35,.45,1) both; animation-delay: calc(var(--d) * 55ms); }
+  .grid img:first-child { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @keyframes ripple { from { opacity: 0; transform: scale(.6); } }
+
+  /* zen: no frame, no buttons; controls rise only at the bottom edge */
+  .zen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .zen .toolbar { opacity: 0; transform: translate(-50%, 16px); }
+  .playing .zen.on .toolbar { animation: edge 5s 1s ease-in-out infinite; }
+  .zen:hover .toolbar { animation: none; opacity: 1; transform: translateX(-50%); }
+  @keyframes edge { 0%, 30%, 100% { opacity: 0; transform: translate(-50%, 16px); } 42%, 78% { opacity: 1; transform: translateX(-50%); } }
+
+  /* compare: two photos, one zoom */
+  .pair { position: absolute; inset: 42px 3% 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pair div { overflow: hidden; border-radius: 3px; }
+  .pair img { width: 100%; height: 100%; object-fit: cover; transform-origin: 58% 42%; }
+  .playing .mode.on .pair img { animation: synczoom 7s cubic-bezier(.45,0,.2,1) infinite; }
+  @keyframes synczoom { 0%, 12%, 100% { transform: scale(1); } 45%, 70% { transform: scale(2.1) translate(-4%, 3%); } }
+
+  .tour-note { margin-top: 18px; font-size: 13px; color: var(--stage-muted); }
+  .tour-caption { display: none; margin-top: 16px; color: var(--stage-muted); font-size: 15px; }
+
+  /* ---------- what's new ---------- */
+  .release { border-top: 1px solid var(--rule); padding-top: 24px; }
+  .release-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+  .release-head b { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+  .release-head time { color: var(--graphite); font-size: 15px; }
+  .notes { margin-top: 18px; color: var(--graphite); font-size: 16px; }
+  .notes h4 { color: var(--ink); font-size: 16px; font-weight: 600; margin: 18px 0 8px; }
+  .notes h4:first-child { margin-top: 0; }
+  .notes ul { padding-left: 20px; display: grid; gap: 6px; }
+  .notes p { margin-top: 12px; }
+  .notes a { color: var(--ink); }
+  .more { display: inline-block; margin-top: 22px; font-weight: 600; color: var(--accent); text-decoration: none; }
+  .more:hover { text-decoration: underline; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rise, .aura { animation: none; } html { scroll-behavior: auto; }
+    .mode.on .grid img, .playing .mode.on .pair img { animation: none; }
+    .playing .zen.on .toolbar { animation: none; opacity: 1; transform: translateX(-50%); }
+    .frame img, .strip img { transition: none; }
+  }
 
   @media (max-width: 860px) {
     .wrap { padding: 0 16px; }
@@ -179,6 +271,19 @@
     .stage { margin-top: 48px; }
     .band { padding: 80px 0; }
     .features, .keys, .kinds, .steps { grid-template-columns: 1fr; }
+    .tour-grid { grid-template-columns: 1fr; gap: 24px; margin-top: 36px; }
+    .tabs { grid-template-columns: repeat(4, max-content); overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+    .tabs { gap: 2px; }
+    .tab { padding: 8px 10px; }
+    .tab b { font-size: 15px; }
+    .tab small, .tab kbd { display: none; }
+    .tour-caption { display: block; }
+    .frame { inset: 34px 4% 74px; }
+    .titlebar { height: 28px; font-size: 11px; }
+    .strip { bottom: 38px; }
+    .toolbar { height: 22px; bottom: 8px; }
+    .grid { grid-template-columns: repeat(3, 1fr); gap: 5px; inset: 36px 3% 10px; }
+    .grid img:nth-child(n+10) { display: none; }
     .steps { gap: 28px; margin-top: 64px; }
     .fmt-row { grid-template-columns: 1fr; gap: 4px; }
   }
@@ -191,11 +296,13 @@
       <a class="brand" href="#"><img src="logo.svg" alt="">Glance</a>
       <div class="links">
         <a href="#features" data-tr="Özellikler">Features</a>
+        <a href="#tour" data-tr="Tur">Tour</a>
         <a href="#formats" data-tr="Formatlar">Formats</a>
         <a href="#shortcuts" data-tr="Kısayollar">Shortcuts</a>
         <a class="keep" href="#install" data-tr="İndir">Download</a>
         <a href="https://github.com/MihrimatriX/glance-image-viewer">GitHub</a>
       </div>
+      <a class="ver" id="ver" href="https://github.com/MihrimatriX/glance-image-viewer/releases/latest" hidden></a>
       <button class="lang" id="lang" type="button" aria-label="Switch language">TR</button>
     </div>
   </nav>
@@ -217,8 +324,12 @@
         </div>
       </div>
       <div class="stage rise" style="--i:3">
-        <img class="aura" src="screenshot.jpg" alt="" aria-hidden="true">
-        <img class="shot" src="screenshot.jpg" width="1493" height="1023" alt="Glance showing a camera RAW photo with ambient light and the filmstrip" data-tr-alt="Ortam ışığı ve film şeridiyle bir RAW fotoğrafı gösteren Glance">
+        <img class="aura" src="img/aura.webp" alt="" aria-hidden="true">
+        <picture>
+          <source srcset="img/screenshot.avif" type="image/avif">
+          <source srcset="img/screenshot.webp" type="image/webp">
+          <img class="shot" src="screenshot.jpg" width="1493" height="1023" fetchpriority="high" alt="Glance showing a camera RAW photo with ambient light and the filmstrip" data-tr-alt="Ortam ışığı ve film şeridiyle bir RAW fotoğrafı gösteren Glance">
+        </picture>
       </div>
     </div>
   </header>
@@ -267,6 +378,92 @@
         <h3 data-tr="Bilgi paneli">Info panel</h3>
         <p data-tr="Canlı RGB histogram, makine, lens, pozlama, çekim tarihi ve GPS. ICC profilleri doğru renge çevrilir.">Live RGB histogram, camera, lens, exposure, date taken and GPS. ICC profiles are colour-managed to sRGB.</p>
       </article>
+      <article class="feature">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2.5-6 5.5-6 8 0s5.5 6 8 0"/><path d="M18 12h4"/></svg>
+        <h3 data-tr="Canlı hissettirir">Feels alive</h3>
+        <p data-tr="Yay fiziğiyle geçişler, ortadaki fotoğrafı izleyen kart film şeridi, parmakla ya da iki parmakla touchpad'de kaydırma. Windows'ta animasyonlar kapalıysa Glance da sakinleşir.">Spring-driven transitions, a card film strip that keeps the current photo centred, and swipe on touch screens and touchpads. If Windows animations are off, Glance calms down too.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band tour" id="tour">
+  <div class="wrap">
+    <h2 data-tr="Tek pencere, dört bakış.">One window, four ways to look.</h2>
+    <p class="sub" data-tr="Tek tuşla geçiş yap. Aşağıdaki canlandırma, uygulamanın davranışını aynı çekimden fotoğraflarla gösteriyor.">Switch with a single key. The preview below acts out what the app does, using photos from one shoot.</p>
+    <div class="tour-grid" id="tour-grid">
+      <div class="tabs" role="group" aria-label="Modes" data-tr-label="Modlar">
+        <button class="tab" type="button" aria-pressed="true" data-mode="viewer">
+          <b data-tr="Görüntüleyici">Viewer</b><kbd>←→</kbd>
+          <small data-tr="Fotoğraflar yay fiziğiyle kayar, kart film şeridi ortadakini izler, arka plan fotoğrafın renklerini alır.">Photos slide in on a spring, the card film strip follows, and the backdrop picks up the photo's colours.</small>
+        </button>
+        <button class="tab" type="button" aria-pressed="false" data-mode="gallery">
+          <b data-tr="Galeri">Gallery</b><kbd>G</kbd>
+          <small data-tr="Klasörün tamamı küçük resim ızgarası olarak, mevcut fotoğraftan dalga gibi açılır. Boyutu + / − ile ayarla.">The whole folder as a thumbnail grid that ripples out from the current photo. Resize with + / −.</small>
+        </button>
+        <button class="tab" type="button" aria-pressed="false" data-mode="zen">
+          <b data-tr="Zen modu">Zen mode</b><kbd>Z</kbd>
+          <small data-tr="Çerçeve, başlık çubuğu ve düğme yok, sadece fotoğraf. Kontroller yalnızca alt kenarda belirir.">No frame, no title bar, no buttons: just the photo. Controls appear only at the bottom edge.</small>
+        </button>
+        <button class="tab" type="button" aria-pressed="false" data-mode="compare">
+          <b data-tr="Karşılaştır">Compare</b><kbd>K</kbd>
+          <small data-tr="İki fotoğraf yan yana; yakınlaştırma ve kaydırma ikisinde birlikte hareket eder.">Two photos side by side, with zoom and pan moving in sync.</small>
+        </button>
+      </div>
+      <div>
+        <div class="window" aria-hidden="true">
+          <img class="glow" id="glow" src="img/s-1.webp" alt="" loading="lazy">
+          <div class="titlebar" id="titlebar"><img src="logo.svg" alt=""><span id="wtitle">camera.cr2 — Glance</span><i></i></div>
+
+          <div class="mode on" id="mode-viewer">
+            <div class="frame" id="frame">
+              <img class="cur" src="img/s-1.webp" alt="" loading="lazy">
+              <img src="img/s-2.webp" alt="" loading="lazy">
+              <img src="img/s-3.webp" alt="" loading="lazy">
+              <img src="img/s-4.webp" alt="" loading="lazy">
+            </div>
+            <div class="strip" id="strip">
+              <img class="cur" src="img/t-cafe.webp" alt="" loading="lazy">
+              <img src="img/t-umbrella.webp" alt="" loading="lazy">
+              <img src="img/t-roof.webp" alt="" loading="lazy">
+              <img src="img/t-door.webp" alt="" loading="lazy">
+              <img src="img/t-window.webp" alt="" loading="lazy">
+              <img src="img/t-sign.webp" alt="" loading="lazy">
+            </div>
+            <div class="toolbar"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+
+          <div class="mode" id="mode-gallery">
+            <div class="grid">
+              <img src="img/t-cafe.webp" alt="" loading="lazy" style="--d:0">
+              <img src="img/t-umbrella.webp" alt="" loading="lazy" style="--d:1">
+              <img src="img/t-roof.webp" alt="" loading="lazy" style="--d:2">
+              <img src="img/t-door.webp" alt="" loading="lazy" style="--d:3">
+              <img src="img/t-window.webp" alt="" loading="lazy" style="--d:1">
+              <img src="img/t-sign.webp" alt="" loading="lazy" style="--d:2">
+              <img src="img/t-gable.webp" alt="" loading="lazy" style="--d:3">
+              <img src="img/t-chairs.webp" alt="" loading="lazy" style="--d:4">
+              <img src="img/t-mailbox.webp" alt="" loading="lazy" style="--d:2">
+              <img src="img/t-mural.webp" alt="" loading="lazy" style="--d:3">
+              <img src="img/t-street.webp" alt="" loading="lazy" style="--d:4">
+              <img src="img/s-3.webp" alt="" loading="lazy" style="--d:5">
+            </div>
+          </div>
+
+          <div class="mode zen" id="mode-zen">
+            <img src="img/s-1.webp" alt="" loading="lazy">
+            <div class="toolbar"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+
+          <div class="mode" id="mode-compare">
+            <div class="pair">
+              <div><img src="img/s-1.webp" alt="" loading="lazy"></div>
+              <div><img src="img/s-2.webp" alt="" loading="lazy" style="transform-origin: 40% 30%"></div>
+            </div>
+          </div>
+        </div>
+        <p class="tour-caption" id="tour-caption"></p>
+      </div>
     </div>
   </div>
 </section>
@@ -296,6 +493,8 @@
       <div class="key"><span data-tr="Önceki / sonraki">Previous / next</span><span><kbd>←</kbd><kbd>→</kbd></span></div>
       <div class="key"><span data-tr="Sığdır / gerçek boyut">Fit / actual size</span><span><kbd>0</kbd><kbd>1</kbd></span></div>
       <div class="key"><span data-tr="Tam ekran">Full screen</span><span><kbd>F</kbd></span></div>
+      <div class="key"><span data-tr="Galeri">Gallery</span><span><kbd>G</kbd></span></div>
+      <div class="key"><span data-tr="Zen modu">Zen mode</span><span><kbd>Z</kbd></span></div>
       <div class="key"><span data-tr="Döndür">Rotate</span><span><kbd>R</kbd></span></div>
       <div class="key"><span data-tr="Slayt gösterisi">Slideshow</span><span><kbd>S</kbd></span></div>
       <div class="key"><span data-tr="Bilgi paneli">Info panel</span><span><kbd>I</kbd></span></div>
@@ -305,6 +504,20 @@
       <div class="key"><span data-tr="Farklı kaydet">Save as</span><span><kbd>Ctrl</kbd><kbd>S</kbd></span></div>
       <div class="key"><span data-tr="Geri Dönüşüm Kutusu'na taşı">Move to Recycle Bin</span><span><kbd>Del</kbd></span></div>
       <div class="key"><span data-tr="Geri al">Undo</span><span><kbd>Ctrl</kbd><kbd>Z</kbd></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="whats-new">
+  <div class="wrap split">
+    <header>
+      <h2 data-tr="Yenilikler">What's new</h2>
+      <p class="sub" data-tr="Yeni sürümler GitHub Releases'ta yayımlanır. Bu bölüm ve indirme düğmeleri her zaman en yenisini gösterir.">New versions are published on GitHub Releases. This section and the download buttons always follow the newest one.</p>
+    </header>
+    <div class="release">
+      <div class="release-head"><b id="rel-ver">Glance</b><time id="rel-date"></time></div>
+      <div class="notes" id="rel-notes"><p data-tr="Sürüm notları GitHub'da.">Release notes are on GitHub.</p></div>
+      <a class="more" href="https://github.com/MihrimatriX/glance-image-viewer/releases" data-tr="Tüm sürümler →">All releases →</a>
     </div>
   </div>
 </section>
@@ -376,6 +589,10 @@
         <p data-tr="Her sürüm bu herkese açık depodan GitHub Actions ile derlenir; her dosyanın derleme kaydını kontrol edebilirsin. Kod imzası eklenene kadar SmartScreen yeni dosyalar için uyarı gösterir.">Every release is built from this public repository by GitHub Actions, and you can check the build log for each file. Until the installer is code-signed, SmartScreen warns about new downloads.</p>
       </details>
       <details>
+        <summary data-tr="Güncellemeleri nasıl alırım?">How do I get updates?</summary>
+        <p data-tr="Glance gizlilik için hiçbir zaman internete bağlanmaz, bu yüzden güncelleme de denetlemez. Yeni sürümler GitHub Releases'ta çıkar ve bu sayfadaki indirme düğmesi her zaman en yenisine gider. Üzerine kurmak ayarlarını korur.">Glance never goes online, so it doesn't check for updates either. New versions appear on GitHub Releases and the download button on this page always points at the newest one. Installing over the old version keeps your settings.</p>
+      </details>
+      <details>
         <summary data-tr="Gereksinimler neler?">What are the requirements?</summary>
         <p data-tr="Windows 10 sürüm 1809 veya üstü ya da Windows 11. Başka hiçbir şey gerekmez; .NET çalışma zamanı ve tüm çözücüler pakete dahil.">Windows 10 version 1809 or later, or Windows 11. Nothing else: the .NET runtime and every decoder are included.</p>
       </details>
@@ -408,16 +625,18 @@
       meta: (v, arch, size) => `Version ${v} for ${arch}, ${size}.`,
       offline: 'Free, for Windows 10 and 11.',
       all: 'See all files on GitHub Releases',
+      date: 'en-GB',
     },
     tr: {
       button: kind => kind === 'setup.exe' ? 'Kurulumu indir' : 'Taşınabilir zip\'i indir',
       meta: (v, arch, size) => `${arch} için sürüm ${v}, ${size}.`,
       offline: 'Ücretsiz, Windows 10 ve 11 için.',
       all: 'Tüm dosyalar GitHub Releases\'ta',
+      date: 'tr-TR',
     },
   };
   const form = document.getElementById('picker');
-  let release = null; // { version, assets: Map<file name, { url, size }> }
+  let release = null; // { version, date, notes, assets: Map<file name, { url, size }> }
 
   function render() {
     const lang = document.documentElement.lang === 'tr' ? 'tr' : 'en';
@@ -430,6 +649,42 @@
     document.getElementById('dl-label').textContent = t.button(kind);
     document.getElementById('dl-file').textContent = asset ? `${name}, ${size}` : t.all;
     document.getElementById('hero-meta').textContent = asset ? t.meta(release.version, archLabel, size) : t.offline;
+    if (release) {
+      const ver = document.getElementById('ver');
+      ver.textContent = `v${release.version}`; ver.hidden = false;
+      document.getElementById('rel-ver').textContent = `Glance ${release.version}`;
+      const time = document.getElementById('rel-date');
+      time.dateTime = release.date;
+      time.textContent = new Date(release.date).toLocaleDateString(t.date, { day: 'numeric', month: 'long', year: 'numeric' });
+      if (release.notes) document.getElementById('rel-notes').innerHTML = release.notes;
+    }
+  }
+
+  // Release notes come from `gh release create --generate-notes`: "## What's Changed", "* Title by @user in <PR url>",
+  // "**Full Changelog**: <compare url>". Everything is escaped first; only these few shapes become markup.
+  function notesHtml(md) {
+    const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const inline = s => esc(s)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/https:\/\/github\.com\/[\w.\/-]+?\/(pull|issues)\/(\d+)/g, '<a href="$&">#$2</a>')
+      .replace(/https:\/\/github\.com\/[\w.\/-]+?\/compare\/([\w.-]+)/g, '<a href="$&">$1</a>')
+      .replace(/(^|\s)@([\w-]+)/g, '$1<a href="https://github.com/$2">@$2</a>');
+    let html = '', list = false, items = 0;
+    for (const line of md.split(/\r?\n/)) {
+      const item = line.match(/^\s*[*-]\s+(.*)/);
+      if (item) {
+        if (++items > 8) continue;
+        if (!list) { html += '<ul>'; list = true; }
+        html += `<li>${inline(item[1])}</li>`;
+        continue;
+      }
+      if (list) { html += '</ul>'; list = false; }
+      const head = line.match(/^#{1,6}\s+(.*)/);
+      if (head) html += `<h4>${inline(head[1])}</h4>`;
+      else if (line.trim()) html += `<p>${inline(line)}</p>`;
+    }
+    return html + (list ? '</ul>' : '');
   }
   form.addEventListener('change', render);
   form.addEventListener('submit', e => e.preventDefault());
@@ -439,7 +694,7 @@
   fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
     .then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(r => {
-      release = { version: r.tag_name.replace(/^v/, ''), assets: new Map(r.assets.map(a => [a.name, { url: a.browser_download_url, size: a.size }])) };
+      release = { version: r.tag_name.replace(/^v/, ''), date: r.published_at, notes: notesHtml(r.body ?? ''), assets: new Map(r.assets.map(a => [a.name, { url: a.browser_download_url, size: a.size }])) };
       render();
     })
     .catch(() => {});
@@ -456,6 +711,74 @@
   }
   detectArch().then(arch => { form.arch.value = arch; render(); });
 
+  // ---------- tour ----------
+  const tabs = [...document.querySelectorAll('.tab')];
+  const tour = document.getElementById('tour');
+  const glow = document.getElementById('glow'), titlebar = document.getElementById('titlebar');
+  const slides = [...document.querySelectorAll('#frame img')], cards = [...document.querySelectorAll('#strip img')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let mode = 'viewer', shown = 0, visible = false;
+
+  function caption() {
+    const tab = tabs.find(t => t.dataset.mode === mode);
+    document.getElementById('tour-caption').textContent = tab.querySelector('small').textContent;
+  }
+  function select(tab, focus) {
+    mode = tab.dataset.mode;
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-pressed', on);
+      document.getElementById(`mode-${t.dataset.mode}`).classList.toggle('on', on);
+    }
+    if (focus) tab.focus();
+    // Zen hides the window frame; the gallery has no single photo to light the room with.
+    titlebar.style.opacity = mode === 'zen' ? 0 : 1;
+    titlebar.style.transform = mode === 'zen' ? 'translateY(-100%)' : '';
+    glow.style.opacity = mode === 'gallery' ? .15 : '';
+    caption();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (step) { e.preventDefault(); select(tabs[(i + step + tabs.length) % tabs.length], true); }
+    });
+  });
+  // The page's own shortcuts mirror the app's, while the tour is on screen.
+  addEventListener('keydown', e => {
+    if (!visible || e.ctrlKey || e.metaKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
+    const key = { g: 'gallery', z: 'zen', k: 'compare' }[e.key.toLowerCase()];
+    if (key) select(tabs.find(t => t.dataset.mode === key));
+    else if (e.key === 'ArrowRight' && e.target === document.body) { select(tabs[0]); advance(1); }
+    else if (e.key === 'ArrowLeft' && e.target === document.body) { select(tabs[0]); advance(-1); }
+  });
+
+  function advance(step) {
+    const next = (shown + step + slides.length) % slides.length;
+    const incoming = slides[next], leaving = slides[shown];
+    slides.forEach(img => {
+      if (img === incoming || img === leaving) return;
+      img.classList.remove('cur', 'out');
+      img.style.transition = 'none'; img.style.transform = '';
+    });
+    // Park the incoming photo on the side it enters from, then let the spring take it.
+    incoming.classList.remove('out');
+    incoming.style.transition = 'none';
+    incoming.style.transform = `translateX(${step > 0 ? 105 : -105}%)`;
+    incoming.offsetWidth;
+    incoming.style.transition = ''; incoming.style.transform = '';
+    incoming.classList.add('cur');
+    leaving.classList.replace('cur', 'out');
+    leaving.style.transition = ''; leaving.style.transform = `translateX(${step > 0 ? -34 : 34}%)`;
+    cards.forEach((c, i) => c.classList.toggle('cur', i === next));
+    glow.src = incoming.src;
+    shown = next;
+  }
+  setInterval(() => { if (visible && mode === 'viewer' && !still.matches && !document.hidden) advance(1); }, 3200);
+  // Animations only run while the tour is on screen.
+  caption();
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; tour.classList.toggle('playing', visible); }, { threshold: .25 }).observe(tour);
+
   // English lives in the markup, Turkish in data-tr; the first switch remembers the English.
   const btn = document.getElementById('lang');
   function setLang(lang) {
@@ -464,11 +787,16 @@
       el.dataset.en ??= el.innerHTML;
       el.innerHTML = lang === 'tr' ? el.dataset.tr : el.dataset.en;
     });
+    document.querySelectorAll('[data-tr-label]').forEach(el => {
+      el.dataset.enLabel ??= el.getAttribute('aria-label');
+      el.setAttribute('aria-label', lang === 'tr' ? el.dataset.trLabel : el.dataset.enLabel);
+    });
     document.querySelectorAll('[data-tr-alt]').forEach(el => {
       el.dataset.enAlt ??= el.alt;
       el.alt = lang === 'tr' ? el.dataset.trAlt : el.dataset.enAlt;
     });
     btn.textContent = lang === 'tr' ? 'EN' : 'TR';
+    caption();
     try { localStorage.setItem('lang', lang); } catch {}
     render();
   }
