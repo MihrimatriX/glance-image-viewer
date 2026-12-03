@@ -35,6 +35,29 @@ public sealed partial class FilmItem(string path) : ObservableObject
     [ObservableProperty] public partial bool IsReady { get; set; }
 
     internal bool Loading { get; set; }
+
+    // ---------- Gallery ----------
+    // The gallery decodes its own, larger thumbnails: the strip and the grid virtualize independently, so neither may drop
+    // a picture the other one is still showing.
+
+    [ObservableProperty] public partial ImageSource? GalleryThumb { get; set; }
+
+    public double GalleryThumbOpacity => GalleryThumb is null ? 0 : 1;
+    public double GalleryBackdropOpacity => GalleryThumb is null ? 0 : 0.45;
+
+    partial void OnGalleryThumbChanged(ImageSource? value)
+    {
+        OnPropertyChanged(nameof(GalleryThumbOpacity));
+        OnPropertyChanged(nameof(GalleryBackdropOpacity));
+    }
+
+    /// <summary>Decode box (physical px) of <see cref="GalleryThumb"/>; a bigger card size reloads it sharper.</summary>
+    internal int GalleryBox { get; set; }
+
+    /// <summary>Realized in the grid; a queued decode for a card scrolled away is skipped.</summary>
+    internal bool GalleryWanted { get; set; }
+
+    internal bool GalleryLoading { get; set; }
 }
 
 public sealed record RecentItem(string Path)
@@ -48,6 +71,7 @@ public sealed partial class MainViewModel
     private const int ThumbBox = 160;   // physical px; strip shows them at 64 DIP height
     private const int MaxRecent = 8;
     private readonly SemaphoreSlim _thumbGate = new(2);
+    private readonly SemaphoreSlim _galleryGate = new(3);   // a screenful of cards at once: a little more throughput than the strip
     private readonly Dictionary<string, FilmItem> _filmByPath = new(StringComparer.OrdinalIgnoreCase);
 
     private void MarkReady(string path, bool ready)
@@ -118,17 +142,7 @@ public sealed partial class MainViewModel
         await _thumbGate.WaitAsync();
         try
         {
-            var decoded = await Task.Run(async () =>
-            {
-                await using var file = File.OpenRead(item.Path);
-                return await _router.DecodeAsync(file, Path.GetExtension(item.Path),
-                    new DecodeOptions(ThumbBox, ThumbBox, PreferEmbeddedPreview: true), CancellationToken.None);
-            });
-            var bitmap = new WriteableBitmap(decoded.Width, decoded.Height);   // premultiplied BGRA, same as ours
-            using (var stream = bitmap.PixelBuffer.AsStream())
-                await stream.WriteAsync(decoded.Pixels);
-            bitmap.Invalidate();
-            item.Thumb = bitmap;
+            item.Thumb = await DecodeThumbnailAsync(item.Path, ThumbBox);
         }
         catch (Exception ex)
         {
@@ -139,6 +153,60 @@ public sealed partial class MainViewModel
             _thumbGate.Release();
             item.Loading = false;
         }
+    }
+
+    /// <summary>Gallery card thumbnail at <paramref name="box"/> physical px; reloads only when the card grew past the decoded size.</summary>
+    public async Task LoadGalleryThumbnailAsync(FilmItem item, int box)
+    {
+        if ((item.GalleryThumb is not null && item.GalleryBox >= box) || item.GalleryLoading)
+            return;
+        item.GalleryLoading = true;
+        await _galleryGate.WaitAsync();
+        try
+        {
+            if (!item.GalleryWanted)
+                return;   // scrolled away while it waited in the queue
+            item.GalleryThumb = await DecodeThumbnailAsync(item.Path, box);
+            item.GalleryBox = box;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Gallery thumbnail failed for {item.Path}: {ex.Message}");   // the card keeps its placeholder
+        }
+        finally
+        {
+            _galleryGate.Release();
+            item.GalleryLoading = false;
+        }
+    }
+
+    public static void UnloadGalleryThumbnail(FilmItem item)
+    {
+        item.GalleryWanted = false;
+        item.GalleryThumb = null;
+        item.GalleryBox = 0;
+    }
+
+    /// <summary>Gallery closed: its pictures go, so memory is back to what the strip needs.</summary>
+    public void UnloadGallery()
+    {
+        foreach (var item in Film)
+            UnloadGalleryThumbnail(item);
+    }
+
+    private async Task<WriteableBitmap> DecodeThumbnailAsync(string path, int box)
+    {
+        var decoded = await Task.Run(async () =>
+        {
+            await using var file = File.OpenRead(path);
+            return await _router.DecodeAsync(file, Path.GetExtension(path),
+                new DecodeOptions(box, box, PreferEmbeddedPreview: true), CancellationToken.None);
+        });
+        var bitmap = new WriteableBitmap(decoded.Width, decoded.Height);   // premultiplied BGRA, same as ours
+        using (var stream = bitmap.PixelBuffer.AsStream())
+            await stream.WriteAsync(decoded.Pixels);
+        bitmap.Invalidate();
+        return bitmap;
     }
 
     /// <summary>Off-screen items drop their thumbnail so memory follows what's visible, not the folder size.</summary>

@@ -81,6 +81,9 @@
                     <MenuFlyoutItem x:Uid="MenuInfo" KeyboardAcceleratorTextOverride="I" Click="Info_Click">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Uid="MenuGallery" KeyboardAcceleratorTextOverride="G" Click="Gallery_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xF0E2;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
                     <MenuFlyoutItem x:Uid="MenuZen" Tag="AlwaysEnabled" KeyboardAcceleratorTextOverride="Z" Click="Zen_Click">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7B3;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
@@ -272,6 +275,9 @@
                         <AppBarButton x:Uid="SlideshowButton" DynamicOverflowOrder="1" Click="Slideshow_Click">
                             <AppBarButton.Icon><FontIcon Glyph="&#xE786;" /></AppBarButton.Icon>
                         </AppBarButton>
+                        <AppBarToggleButton x:Name="GalleryButton" x:Uid="GalleryButton" DynamicOverflowOrder="1" Click="Gallery_Click">
+                            <AppBarToggleButton.Icon><FontIcon Glyph="&#xF0E2;" /></AppBarToggleButton.Icon>
+                        </AppBarToggleButton>
                         <AppBarToggleButton x:Name="InfoButton" x:Uid="InfoButton" DynamicOverflowOrder="1" Click="Info_Click">
                             <AppBarToggleButton.Icon><FontIcon Glyph="&#xE946;" /></AppBarToggleButton.Icon>
                         </AppBarToggleButton>
@@ -311,6 +317,109 @@
                 </Grid>
             </Border>
         </StackPanel>
+
+        <!-- Gallery (G): the folder as a grid of cards over a frosted copy of the photo. Cards ripple in from the current image
+             (GalleryLayout.RippleDelayMs), and opening one grows it into the full view (MainWindow.Gallery.cs). -->
+        <Grid x:Name="Gallery" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{ThemeResource AcrylicInAppFillColorBaseBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+
+            <Grid Padding="28,40,16,12" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="GalleryTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="GalleryCount" Style="{StaticResource InfoLabelStyle}" />
+                </StackPanel>
+                <!-- Card size: also Ctrl+wheel and + / −. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xF0E2;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Slider x:Name="GallerySizeSlider" x:Uid="GallerySizeSlider" Width="128" Minimum="0" StepFrequency="1" TickFrequency="1"
+                            SnapsTo="Ticks" IsThumbToolTipEnabled="False" VerticalAlignment="Center" ValueChanged="GallerySize_ValueChanged" />
+                    <FontIcon Glyph="&#xF0E2;" FontSize="18" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <Button x:Uid="GalleryCloseButton" Grid.Column="2" Width="36" Height="36" Padding="0" VerticalAlignment="Center"
+                        Background="Transparent" BorderThickness="0" Click="Gallery_Click">
+                    <FontIcon Glyph="&#xE711;" FontSize="12" />
+                </Button>
+            </Grid>
+
+            <GridView x:Name="GalleryGrid" x:Uid="GalleryGrid" Grid.Row="1" Padding="16,0,16,24"
+                      ItemsSource="{x:Bind ViewModel.Film}"
+                      IsItemClickEnabled="True" ItemClick="Gallery_ItemClick" SelectionMode="None"
+                      ContainerContentChanging="Gallery_ContainerContentChanging">
+                <GridView.Resources>
+                    <!-- The card draws hover and the current item itself, as in the film strip. -->
+                    <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundSelected" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPressed" Color="Transparent" />
+                </GridView.Resources>
+                <!-- No stock entrance: the ripple replaces it. Files arriving or leaving still animate. -->
+                <GridView.ItemContainerTransitions>
+                    <TransitionCollection>
+                        <AddDeleteThemeTransition />
+                        <ReorderThemeTransition />
+                    </TransitionCollection>
+                </GridView.ItemContainerTransitions>
+                <GridView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <!-- ItemWidth / ItemHeight come from GalleryLayout.CardSize. -->
+                        <ItemsWrapGrid Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </GridView.ItemsPanel>
+                <GridView.ItemContainerStyle>
+                    <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Margin" Value="4" />
+                        <Setter Property="MinWidth" Value="0" />
+                        <Setter Property="MinHeight" Value="0" />
+                        <Setter Property="CornerRadius" Value="10" />
+                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </GridView.ItemContainerStyle>
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="local:FilmItem">
+                        <!-- Card: picture on top, name below. The whole card is what the ripple fades and grows. -->
+                        <Grid RowSpacing="4" AutomationProperties.Name="{x:Bind Name}" ToolTipService.ToolTip="{x:Bind Name}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <!-- Picture: lifts under the pointer. Same layers as a film strip card. -->
+                            <Grid CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                  PointerEntered="GalleryThumb_PointerEntered" PointerExited="Thumb_PointerExited">
+                                <Grid.ScaleTransition><Vector3Transition Duration="0:0:0.18" /></Grid.ScaleTransition>
+                                <Grid.TranslationTransition><Vector3Transition Duration="0:0:0.18" /></Grid.TranslationTransition>
+                                <FontIcon Glyph="&#xEB9F;" FontSize="24" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                <Image Source="{x:Bind GalleryThumb, Mode=OneWay}" Stretch="UniformToFill" Opacity="{x:Bind GalleryBackdropOpacity, Mode=OneWay}">
+                                    <Image.OpacityTransition><ScalarTransition Duration="0:0:0.3" /></Image.OpacityTransition>
+                                </Image>
+                                <Border Background="{ThemeResource SmokeFillColorDefaultBrush}" Opacity="{x:Bind GalleryBackdropOpacity, Mode=OneWay}" />
+                                <Image Source="{x:Bind GalleryThumb, Mode=OneWay}" Stretch="Uniform" Opacity="{x:Bind GalleryThumbOpacity, Mode=OneWay}">
+                                    <Image.OpacityTransition><ScalarTransition Duration="0:0:0.3" /></Image.OpacityTransition>
+                                </Image>
+                                <Ellipse Width="7" Height="7" Margin="0,0,7,7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                         Fill="{ThemeResource AccentFillColorDefaultBrush}" Stroke="White" StrokeThickness="1"
+                                         Visibility="{x:Bind IsReady, Mode=OneWay}" />
+                                <Border CornerRadius="8" BorderThickness="3" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                        Visibility="{x:Bind IsCurrent, Mode=OneWay}" />
+                            </Grid>
+                            <TextBlock Grid.Row="1" Text="{x:Bind Name}" Style="{StaticResource CaptionTextBlockStyle}" Margin="4,0"
+                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Grid>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+        </Grid>
 
         <!-- Toasts: one stack under the title bar, one look (undo for delete, notices such as "Saved: x.jpg"). -->
         <StackPanel Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,48,0,0" Spacing="8">

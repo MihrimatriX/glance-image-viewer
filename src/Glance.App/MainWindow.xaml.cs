@@ -127,6 +127,7 @@ public sealed partial class MainWindow : Window
         _slideTimer.Tick += async (_, _) => await NextSlideAsync();
         InitTransitions();
         InitFilmStrip();
+        InitGallery(settings.GallerySize);
         Root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(Root_PointerMovedAnywhere), handledEventsToo: true);
         Root.ActualThemeChanged += (_, _) =>
         {
@@ -970,6 +971,11 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (_galleryOpen)
+        {
+            e.Handled = GalleryKey(e.Key, ctrl);   // the grid gets the rest: arrows move between cards
+            return;
+        }
         e.Handled = true;
         switch (e.Key)
         {
@@ -1005,6 +1011,7 @@ public sealed partial class MainWindow : Window
             case VirtualKey.Delete: await ViewModel.DeleteAsync(); break;
             case VirtualKey.Z when ctrl: await ViewModel.UndoDeleteAsync(); break;
             case VirtualKey.Z: ToggleZen(); break;
+            case VirtualKey.G when !ctrl: ToggleGallery(); break;
             case VirtualKey.C when ctrl && shift: ViewModel.CopyPath(); break;
             case VirtualKey.C when ctrl: await ViewModel.CopyImageAsync(); break;
             case VirtualKey.O when ctrl: await PickAndOpenAsync(); break;
@@ -1021,6 +1028,11 @@ public sealed partial class MainWindow : Window
     {
         if (IsDown(VirtualKey.Control) || IsDown(VirtualKey.Menu) || ShouldIgnoreShortcut(false))
             return;
+        if (_galleryOpen)
+        {
+            args.Handled = GalleryCharacter(args.Character);
+            return;
+        }
         switch (args.Character)
         {
             case '?': ToggleShortcuts(); args.Handled = true; break;
@@ -1063,7 +1075,7 @@ public sealed partial class MainWindow : Window
     [
         ("←  →", "Sc_Navigate"), ("Home  End", "Sc_FirstLast"), ("[  ]  Alt+←/→", "Sc_Pages"),
         ("+  −", "Sc_Zoom"), ("0  1", "Sc_FitActual"), ("R  ⇧R", "Sc_Rotate"), ("H  V", "Sc_Flip"),
-        ("F  F11", "Sc_Fullscreen"), ("Z", "Sc_Zen"), ("S", "Sc_Slideshow"), ("B", "Sc_Ambient"),
+        ("F  F11", "Sc_Fullscreen"), ("Z", "Sc_Zen"), ("G", "Sc_Gallery"), ("S", "Sc_Slideshow"), ("B", "Sc_Ambient"),
         ("C", "Sc_Crop"), ("F2", "Sc_Rename"), ("K", "Sc_Compare"), ("L", "Sc_Loupe"), ("Ctrl+S", "Sc_SaveAs"),
         ("I", "Sc_Info"), ("Space  ,  .", "Sc_Animation"), ("Del  Ctrl+Z", "Sc_Delete"),
         ("Ctrl+C  Ctrl+⇧C", "Sc_Copy"), ("Ctrl+V", "Sc_Paste"), ("Ctrl+O  Ctrl+E", "Sc_OpenReveal"),
@@ -1182,6 +1194,8 @@ public sealed partial class MainWindow : Window
 
     private void HideChrome()
     {
+        if (_galleryOpen)
+            return;   // the grid covers the photo; and in full screen the cursor must stay for picking a card
         if (!_slideshow && (_pointerOverChrome || ViewModel.State != ViewState.Ready))
             return;
         BottomChrome.Opacity = TitleBar.Opacity = 0;

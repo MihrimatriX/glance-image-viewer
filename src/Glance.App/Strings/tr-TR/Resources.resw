@@ -211,4 +211,14 @@
   <data name="Settings_TransitionZoom" xml:space="preserve"><value>Yakınlaştırma</value></data>
   <data name="Settings_TransitionParallax" xml:space="preserve"><value>Paralaks (üstüne kayar)</value></data>
   <data name="Settings_TransitionNone" xml:space="preserve"><value>Yok</value></data>
+  <data name="GalleryButton.Label" xml:space="preserve"><value>Galeri (G)</value></data>
+  <data name="GalleryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Galeri (G)</value></data>
+  <data name="MenuGallery.Text" xml:space="preserve"><value>Galeri</value></data>
+  <data name="Sc_Gallery" xml:space="preserve"><value>Galeri: klasörün tamamı küçük resimlerle; + / − veya Ctrl+tekerlek ile boyut</value></data>
+  <data name="Gallery_Count" xml:space="preserve"><value>{0} görsel</value></data>
+  <data name="GallerySizeSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Küçük resim boyutu</value></data>
+  <data name="GallerySizeSlider.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Küçük resim boyutu (+ / −, Ctrl+tekerlek)</value></data>
+  <data name="GalleryCloseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kapat (G, Esc)</value></data>
+  <data name="GalleryCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Galeriyi kapat</value></data>
+  <data name="GalleryGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu klasördeki görüntüler</value></data>
 </root>
