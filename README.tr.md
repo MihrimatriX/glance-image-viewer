@@ -118,7 +118,7 @@ GitHub Actions'ın yaptığıyla birebir aynı sürüm derlemesi (trim edilmiş,
 dotnet publish src/Glance.App -c Release -r win-x64 -o out/Glance
 ```
 
-`v0.2.0` gibi bir etiket push'landığında `.github/workflows/release.yml` x64 ve ARM64 kurulum dosyalarını ve taşınabilir zip'leri derleyip bir GitHub Release'e ekler.
+`main`'e uygulamayı değiştiren her merge otomatik olarak yeni bir sürüm yayınlar: `.github/workflows/release.yml` sıradaki sürüm numarasını seçer, testleri çalıştırır, x64 ve ARM64 kurulum dosyalarını ve taşınabilir zip'leri derleyip otomatik notlarla bir GitHub Release'e ekler. Varsayılan olarak patch artırılır; daha büyük bir sıçrama için PR'a `release:minor` (veya `enhancement`) ya da `release:major` etiketi koyun, sürüm çıkmadan merge etmek için `skip-release` kullanın. `Directory.Build.props` içindeki `<Version>` değerini yükseltmek veya `v1.0.0` gibi bir etiket push'lamak sürümü elle belirler.
 
 ## Nasıl yapıldı
 

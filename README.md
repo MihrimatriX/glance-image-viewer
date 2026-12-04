@@ -118,7 +118,7 @@ Release build exactly as GitHub Actions does it (trimmed, self-contained, with t
 dotnet publish src/Glance.App -c Release -r win-x64 -o out/Glance
 ```
 
-Pushing a tag such as `v0.2.0` makes `.github/workflows/release.yml` build the x64 and ARM64 installers and portable zips and attach them to a GitHub Release.
+Every merge to `main` that changes the app publishes a new release automatically: `.github/workflows/release.yml` picks the next version, runs the tests, builds the x64 and ARM64 installers and portable zips, and attaches them to a GitHub Release with generated notes. The version is a patch bump by default; label the pull request `release:minor` (or `enhancement`) or `release:major` for a bigger jump, or `skip-release` to merge without releasing. Raising `<Version>` in `Directory.Build.props` or pushing a tag such as `v1.0.0` sets the version by hand.
 
 ## How it's built
 
