@@ -54,6 +54,8 @@ public sealed class FileRegistrationTests : IDisposable
         Assert.False(FileRegistration.IsRegistered(_root));
         Assert.Null(_root.OpenSubKey(@"Software\Classes\Glance.heic"));
         Assert.Null(_root.OpenSubKey(@"Software\Classes\.heic\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}"));
+        Assert.Null(_root.OpenSubKey(@"Software\Classes\.heic"));
+        Assert.Null(_root.OpenSubKey(@"Software\Classes\CLSID"));
         var openWith = _root.OpenSubKey(@"Software\Classes\.jpg\OpenWithProgids")!;
         Assert.Equal(["Photos.File.Jpg"], openWith.GetValueNames());
     }

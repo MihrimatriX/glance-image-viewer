@@ -102,7 +102,7 @@ Windows lets only you choose default apps. On first launch Glance offers to open
 
 ## Privacy
 
-Glance makes no network connections. There is no telemetry, no update check, no account. The only time a browser opens is when you click "Open in map" in the info panel. Error logs stay on your PC in `%LOCALAPPDATA%\Glance\logs`.
+Glance makes no network connections. There is no telemetry, no update check, no account. The only time a browser opens is when you click "Open in map" in the info panel. Settings, error logs and temporary working files stay strictly inside Glance's own folder (`data\`), leaving nothing behind in AppData, Temp or Windows Recent.
 
 ## Build from source
 

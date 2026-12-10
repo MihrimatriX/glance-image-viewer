@@ -229,6 +229,5 @@ public sealed partial class MainViewModel
             Recent.RemoveAt(Recent.Count - 1);
         OnPropertyChanged(nameof(HasRecent));
         (Settings.Load() with { RecentFiles = [.. Recent.Select(r => r.Path)] }).Save();
-        AddToShellRecent(path);
     }
 }

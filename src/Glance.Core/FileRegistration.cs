@@ -88,19 +88,47 @@ public static partial class FileRegistration
         foreach (var ext in extensions)
         {
             root.DeleteSubKeyTree($@"{Classes}\{ProgId(ext)}", throwOnMissingSubKey: false);
-            using (var openWith = root.OpenSubKey($@"{Classes}\{ext}\OpenWithProgids", writable: true))
+
+            var openWithPath = $@"{Classes}\{ext}\OpenWithProgids";
+            using (var openWith = root.OpenSubKey(openWithPath, writable: true))
                 openWith?.DeleteValue(ProgId(ext), throwOnMissingValue: false);
-            var thumb = $@"{Classes}\{ext}\ShellEx\{ThumbnailShellEx}";
+            DeleteSubKeyIfEmpty(root, openWithPath);
+
+            var shellExPath = $@"{Classes}\{ext}\ShellEx";
+            var thumb = $@"{shellExPath}\{ThumbnailShellEx}";
             string? current;
             using (var key = root.OpenSubKey(thumb))
                 current = key?.GetValue("") as string;
             if (string.Equals(current, ThumbnailClsid, StringComparison.OrdinalIgnoreCase))
+            {
                 root.DeleteSubKeyTree(thumb, throwOnMissingSubKey: false);
+                DeleteSubKeyIfEmpty(root, shellExPath);
+            }
+
+            DeleteSubKeyIfEmpty(root, $@"{Classes}\{ext}");
         }
         root.DeleteSubKeyTree($@"{Classes}\CLSID\{ThumbnailClsid}", throwOnMissingSubKey: false);
+        DeleteSubKeyIfEmpty(root, $@"{Classes}\CLSID");
         using (var apps = root.OpenSubKey(@"Software\RegisteredApplications", writable: true))
             apps?.DeleteValue(AppName, throwOnMissingValue: false);
         root.DeleteSubKeyTree(AppKey, throwOnMissingSubKey: false);
+    }
+
+    private static void DeleteSubKeyIfEmpty(RegistryKey root, string subKeyPath)
+    {
+        bool empty;
+        using (var key = root.OpenSubKey(subKeyPath))
+            empty = key is { SubKeyCount: 0, ValueCount: 0 };
+        if (!empty)
+            return;
+        try
+        {
+            root.DeleteSubKey(subKeyPath, throwOnMissingSubKey: false);
+        }
+        catch (InvalidOperationException)
+        {
+            // Another process added a subkey concurrently; leave it alone.
+        }
     }
 
     public static bool IsRegistered(RegistryKey root)
