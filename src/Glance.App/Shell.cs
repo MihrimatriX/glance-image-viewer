@@ -9,7 +9,7 @@ using Windows.Storage.Streams;
 
 namespace Glance.App;
 
-/// <summary>Hand-offs to Windows: desktop background, printing, clipboard paste, recent documents.</summary>
+/// <summary>Hand-offs to Windows: desktop background, printing, clipboard paste.</summary>
 public sealed partial class MainViewModel
 {
     private const uint SEE_MASK_CLASSNAME = 0x00000001;
@@ -159,9 +159,6 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>Windows' recent items, which also fill Glance's taskbar jump list.</summary>
-    private static void AddToShellRecent(string path) => SHAddToRecentDocs(0x00000003 /* SHARD_PATHW */, path);
-
     [StructLayout(LayoutKind.Sequential)]
     private unsafe struct SHELLEXECUTEINFOW
     {
@@ -189,7 +186,4 @@ public sealed partial class MainViewModel
     [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SystemParametersInfoW(uint action, uint param, string value, uint flags);
-
-    [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial void SHAddToRecentDocs(uint flags, string path);
 }

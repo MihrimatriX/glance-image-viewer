@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Glance.Imaging;
+using ImageMagick;
 
 namespace Glance.Imaging.Tests;
 
@@ -12,6 +13,23 @@ public class MagickSecurityTests
 
     private static readonly DecoderRouter Router = new([new MagickDecoder()]);
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void Magick_config_and_temp_live_inside_app_data_directory()
+    {
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "data"), MagickSetup.DataDirectory);
+
+        var (configDir, tempDir) = MagickSetup.ResolveDirectories(MagickSetup.DataDirectory, Environment.ProcessPath);
+        Assert.True(File.Exists(Path.Combine(configDir, "policy.xml")));
+        Assert.True(Directory.Exists(tempDir));
+
+        var actualTemp = MagickNET.GetEnvironmentVariable("MAGICK_TEMPORARY_PATH");
+        Assert.NotNull(actualTemp);
+        Assert.Equal(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(tempDir)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(actualTemp)),
+            ignoreCase: true);
+    }
 
     [Fact]
     public async Task PostScript_disguised_as_psd_is_refused_by_policy()

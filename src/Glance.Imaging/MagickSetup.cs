@@ -39,6 +39,20 @@ public static class MagickSetup
     /// <summary>Limits applied at initialization. Set before the first Magick call; later changes have no effect.</summary>
     public static MagickLimits Limits { get; set; } = MagickLimits.Viewer;
 
+    /// <summary>
+    /// Root data folder for ImageMagick configuration and temporary pixel cache (kept inside the app's own root folder).
+    /// Set before the first Magick call (e.g. by the thumbnail DLL, whose host process is dllhost.exe); later changes have no effect.
+    /// </summary>
+    public static string DataDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "data");
+
+    public static (string ConfigDirectory, string TempDirectory) ResolveDirectories(string dataDirectory, string? processPath)
+    {
+        var host = Path.GetFileNameWithoutExtension(processPath);
+        if (string.IsNullOrWhiteSpace(host))
+            host = "host";
+        return (Path.Combine(dataDirectory, "magick", host), Path.Combine(dataDirectory, "temp", host));
+    }
+
     public static void EnsureInitialized()
     {
         if (_initialized)
@@ -47,30 +61,54 @@ public static class MagickSetup
         {
             if (_initialized)
                 return;
-            Initialize(Limits);
+            Initialize(Limits, DataDirectory);
             _initialized = true;
         }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Initialize(MagickLimits limits)
+    private static void Initialize(MagickLimits limits, string dataDirectory)
     {
         var config = ConfigurationFiles.Default;
         config.Policy.Data = Policy;
 
         // Initialize(config, path) leaves existing files alone, so an older policy would win: write them ourselves.
-        // One folder per process kind, each file replaced atomically, so the viewer and the thumbnail host never read a half-written file.
-        var host = Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? "host";
-        var folder = Path.Combine(Path.GetTempPath(), "Glance", $"magick-{host}");
-        Directory.CreateDirectory(folder);
+        // One folder per process kind, each file replaced atomically only when changed, so the viewer and the
+        // thumbnail host never read a half-written file and never write to %TEMP%.
+        var (configDir, tempDir) = ResolveDirectories(dataDirectory, Environment.ProcessPath);
+        Directory.CreateDirectory(configDir);
         foreach (var file in config.All)
         {
-            var target = Path.Combine(folder, file.FileName);
+            var target = Path.Combine(configDir, file.FileName);
+            if (FileMatches(target, file.Data))
+                continue;
             var temp = $"{target}.{Environment.ProcessId}.tmp";
-            File.WriteAllText(temp, file.Data);
-            File.Move(temp, target, overwrite: true);
+            try
+            {
+                File.WriteAllText(temp, file.Data);
+                File.Move(temp, target, overwrite: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (!FileMatches(target, file.Data))
+                    throw;
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(temp))
+                        File.Delete(temp);
+                }
+                catch (IOException)
+                {
+                }
+            }
         }
-        MagickNET.Initialize(folder);
+
+        Directory.CreateDirectory(tempDir);
+        MagickNET.SetTempDirectory(tempDir);
+        MagickNET.Initialize(configDir);
 
         ResourceLimits.Width = limits.MaxSide;
         ResourceLimits.Height = limits.MaxSide;
@@ -80,5 +118,17 @@ public static class MagickSetup
         ResourceLimits.Disk = limits.DiskBytes;
         // ponytail: no ResourceLimits.Time — ImageMagick measures it once per process, not per image, so a viewer left open
         // would eventually fail every decode. Per-decode time limits belong with cancellation (Progress event).
+    }
+
+    private static bool FileMatches(string path, string expected)
+    {
+        try
+        {
+            return File.Exists(path) && string.Equals(File.ReadAllText(path), expected, StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }

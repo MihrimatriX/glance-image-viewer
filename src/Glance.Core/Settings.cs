@@ -29,13 +29,89 @@ public sealed record Settings(
     bool ZenMode = false,
     int GallerySize = GalleryLayout.DefaultLevel)
 {
-    /// <summary>Folder for settings and logs: %LOCALAPPDATA%\Glance.</summary>
-    public static string DataFolder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Glance");
+    /// <summary>Folder for settings, logs and runtime data: <c>data</c> under the application's own root folder.</summary>
+    public static string DataFolder { get; } = Path.Combine(AppContext.BaseDirectory, "data");
 
     private static string FilePath => Path.Combine(DataFolder, "settings.json");
 
     public int ClampedSlideSeconds => Math.Clamp(SlideSeconds, 1, 30);
+
+    /// <summary>
+    /// Moves settings from the legacy <c>%LOCALAPPDATA%\Glance</c> folder into <see cref="DataFolder"/>
+    /// and removes legacy AppData and <c>%TEMP%\Glance</c> leftovers.
+    /// </summary>
+    public static void MigrateLegacyData()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var legacyData = string.IsNullOrEmpty(localAppData) ? null : Path.Combine(localAppData, "Glance");
+        var tempRoot = Path.GetTempPath();
+        var legacyTemp = string.IsNullOrEmpty(tempRoot) ? null : Path.Combine(tempRoot, "Glance");
+        MigrateLegacyData(DataFolder, legacyData, legacyTemp);
+    }
+
+    public static void MigrateLegacyData(string targetDataFolder, string? legacyDataFolder, string? legacyTempFolder)
+    {
+        var targetFull = NormalizePath(targetDataFolder);
+
+        if (!string.IsNullOrEmpty(legacyDataFolder))
+        {
+            var legacyFull = NormalizePath(legacyDataFolder);
+            if (!PathsOverlap(targetFull, legacyFull) && Directory.Exists(legacyFull))
+            {
+                var legacySettings = Path.Combine(legacyFull, "settings.json");
+                var targetSettings = Path.Combine(targetFull, "settings.json");
+                var migrated = true;
+
+                if (File.Exists(legacySettings) && !File.Exists(targetSettings))
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(targetFull);
+                        File.Copy(legacySettings, targetSettings, overwrite: false);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        migrated = false;
+                    }
+                }
+
+                if (migrated)
+                    TryDeleteDirectory(legacyFull);
+            }
+        }
+
+        if (!string.IsNullOrEmpty(legacyTempFolder))
+        {
+            var legacyTempFull = NormalizePath(legacyTempFolder);
+            if (!PathsOverlap(targetFull, legacyTempFull) && Directory.Exists(legacyTempFull))
+                TryDeleteDirectory(legacyTempFull);
+        }
+    }
+
+    private static string NormalizePath(string path) =>
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+
+    private static bool PathsOverlap(string a, string b)
+    {
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (string.Equals(a, b, comparison))
+            return true;
+        var aWithSep = a + Path.DirectorySeparatorChar;
+        var bWithSep = b + Path.DirectorySeparatorChar;
+        return a.StartsWith(bWithSep, comparison) || b.StartsWith(aWithSep, comparison);
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            Directory.Delete(path, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: an external process (e.g. Explorer's thumbnail surrogate) may still hold a handle.
+        }
+    }
 
     public static Settings Load(string? path = null)
     {
@@ -94,7 +170,7 @@ public static class Log
                 File.AppendAllText(path, $"{DateTime.Now:O} {message}{(ex is null ? "" : $"\n{ex}")}\n");
             }
         }
-        catch (IOException)
+        catch (Exception logEx) when (logEx is IOException or UnauthorizedAccessException)
         {
             // Logging must never take the app down.
         }

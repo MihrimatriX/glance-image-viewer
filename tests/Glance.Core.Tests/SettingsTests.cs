@@ -81,4 +81,64 @@ public sealed class SettingsTests : IDisposable
         Assert.True(cache.Contains(("other.png", 0)));
         Assert.Equal(3, cache.SizeBytes);
     }
+
+    [Fact]
+    public void DataFolder_lives_inside_app_root_folder()
+    {
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "data"), Settings.DataFolder);
+    }
+
+    [Fact]
+    public void MigrateLegacyData_moves_settings_and_deletes_legacy_folders()
+    {
+        var target = Path.Combine(_dir, "app", "data");
+        var legacyData = Path.Combine(_dir, "localappdata", "Glance");
+        var legacyTemp = Path.Combine(_dir, "temp", "Glance");
+
+        new Settings(FirstRunDone: true, Theme: AppTheme.Dark, SlideSeconds: 9)
+            .Save(Path.Combine(legacyData, "settings.json"));
+        Directory.CreateDirectory(Path.Combine(legacyData, "logs"));
+        File.WriteAllText(Path.Combine(legacyData, "logs", "glance.log"), "old log");
+        Directory.CreateDirectory(Path.Combine(legacyTemp, "magick-Glance"));
+        File.WriteAllText(Path.Combine(legacyTemp, "magick-Glance", "policy.xml"), "<policymap />");
+
+        Settings.MigrateLegacyData(target, legacyData, legacyTemp);
+
+        var loaded = Settings.Load(Path.Combine(target, "settings.json"));
+        Assert.True(loaded.FirstRunDone);
+        Assert.Equal(AppTheme.Dark, loaded.Theme);
+        Assert.Equal(9, loaded.SlideSeconds);
+        Assert.False(Directory.Exists(legacyData));
+        Assert.False(Directory.Exists(legacyTemp));
+    }
+
+    [Fact]
+    public void MigrateLegacyData_keeps_existing_target_settings_and_cleans_legacy()
+    {
+        var target = Path.Combine(_dir, "app", "data");
+        var legacyData = Path.Combine(_dir, "localappdata", "Glance");
+
+        new Settings(Theme: AppTheme.Dark).Save(Path.Combine(target, "settings.json"));
+        new Settings(Theme: AppTheme.Light).Save(Path.Combine(legacyData, "settings.json"));
+
+        Settings.MigrateLegacyData(target, legacyData, legacyTempFolder: null);
+
+        Assert.Equal(AppTheme.Dark, Settings.Load(Path.Combine(target, "settings.json")).Theme);
+        Assert.False(Directory.Exists(legacyData));
+    }
+
+    [Fact]
+    public void MigrateLegacyData_does_not_delete_when_target_is_inside_legacy_folder()
+    {
+        var legacyData = Path.Combine(_dir, "Glance");
+        var target = Path.Combine(legacyData, "data");
+        var appMarker = Path.Combine(legacyData, "Glance.exe");
+        Directory.CreateDirectory(legacyData);
+        File.WriteAllText(appMarker, "exe");
+        new Settings(Theme: AppTheme.Dark).Save(Path.Combine(legacyData, "settings.json"));
+
+        Settings.MigrateLegacyData(target, legacyData, legacyTempFolder: null);
+
+        Assert.True(File.Exists(appMarker));
+    }
 }

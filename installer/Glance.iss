@@ -59,3 +59,23 @@ Filename: "{app}\Glance.exe"; Description: "{cm:LaunchProgram,Glance}"; Flags: n
 
 [UninstallRun]
 Filename: "{app}\Glance.exe"; Parameters: "--unregister"; Flags: runhidden waituntilterminated; RunOnceId: "GlanceUnregister"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\data"
+Type: filesandordirs; Name: "{localappdata}\Glance"
+Type: dirifempty; Name: "{app}"
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  TempDir: string;
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    TempDir := GetEnv('TEMP');
+    if TempDir = '' then
+      TempDir := GetEnv('TMP');
+    if TempDir <> '' then
+      DelTree(AddBackslash(TempDir) + 'Glance', True, True, True);
+  end;
+end;

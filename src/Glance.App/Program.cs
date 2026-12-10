@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Glance.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
@@ -33,12 +34,42 @@ public static partial class Program
             return 0;
         }
 
-        Application.Start(p =>
+        Settings.MigrateLegacyData();
+        CleanAppTemp();
+
+        try
         {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
-            _ = new App(activation, main);
-        });
+            Application.Start(p =>
+            {
+                SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
+                _ = new App(activation, main);
+            });
+        }
+        finally
+        {
+            CleanAppTemp();
+        }
         return 0;
+    }
+
+    private static void CleanAppTemp()
+    {
+        var host = Path.GetFileNameWithoutExtension(Environment.ProcessPath);
+        if (string.IsNullOrWhiteSpace(host))
+            return;
+        var tempRoot = Path.Combine(Settings.DataFolder, "temp");
+        var dir = Path.Combine(tempRoot, host);
+        try
+        {
+            if (Directory.Exists(dir))
+                Directory.Delete(dir, recursive: true);
+            if (Directory.Exists(tempRoot) && !Directory.EnumerateFileSystemEntries(tempRoot).Any())
+                Directory.Delete(tempRoot, recursive: false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best effort; never block startup or shutdown.
+        }
     }
 
     [LibraryImport("user32.dll")]

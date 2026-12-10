@@ -150,26 +150,40 @@ internal static unsafe partial class Dib
 
 internal static unsafe partial class Native
 {
-    private static int _done;
+    private static readonly Lock Gate = new();
+    private static volatile bool _done;
 
     /// <summary>
     /// The surrogate (dllhost.exe) doesn't search our package folder for DLLs: preload Magick.Native-*.dll by full path
     /// from the directory this DLL lives in, without mutating process-global DLL search paths (SetDllDirectoryW).
+    /// Also keeps ImageMagick's config and temp cache inside Glance's own root folder instead of System32 or %TEMP%.
     /// </summary>
     public static void EnsureMagickResolvable()
     {
-        if (Interlocked.Exchange(ref _done, 1) == 1)
+        if (_done)
             return;
+        lock (Gate)
+        {
+            if (_done)
+                return;
+            if (GetModuleDirectory() is { } dir)
+            {
+                Glance.Imaging.MagickSetup.DataDirectory = Path.Combine(dir, "data");
+                foreach (var dll in Directory.EnumerateFiles(dir, "Magick.Native-*.dll"))
+                    NativeLibrary.TryLoad(dll, out _);
+            }
+            _done = true;
+        }
+    }
+
+    private static string? GetModuleDirectory()
+    {
         nint module;
         if (!GetModuleHandleExW(0x4 | 0x2, (nint)(delegate* unmanaged<int>)&Exports.DllCanUnloadNow, &module))   // FROM_ADDRESS | UNCHANGED_REFCOUNT
-            return;
+            return null;
         var path = stackalloc char[1024];
         var length = GetModuleFileNameW(module, path, 1024);
-        if (length > 0 && Path.GetDirectoryName(new string(path, 0, (int)length)) is { } dir)
-        {
-            foreach (var dll in Directory.EnumerateFiles(dir, "Magick.Native-*.dll"))
-                NativeLibrary.TryLoad(dll, out _);
-        }
+        return length > 0 ? Path.GetDirectoryName(new string(path, 0, (int)length)) : null;
     }
 
     [LibraryImport("kernel32.dll")]

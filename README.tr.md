@@ -102,7 +102,7 @@ Varsayılan uygulamayı yalnızca siz seçebilirsiniz (Windows kuralı). Glance 
 
 ## Gizlilik
 
-Glance hiçbir ağ bağlantısı kurmaz. Telemetri, güncelleme kontrolü ya da hesap yoktur. Tarayıcı yalnızca bilgi panelinde "Haritada aç"a tıkladığınızda açılır. Hata kayıtları bilgisayarınızda, `%LOCALAPPDATA%\Glance\logs` klasöründe kalır.
+Glance hiçbir ağ bağlantısı kurmaz. Telemetri, güncelleme kontrolü ya da hesap yoktur. Tarayıcı yalnızca bilgi panelinde "Haritada aç"a tıkladığınızda açılır. Ayarlar, hata kayıtları ve geçici çalışma dosyaları yalnızca uygulamanın kendi klasöründeki `data\` altında tutulur; AppData, Temp veya Windows Son Kullanılanlar'da kalıntı bırakılmaz.
 
 ## Kaynaktan derleme
 
