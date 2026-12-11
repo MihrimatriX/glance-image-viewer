@@ -8,8 +8,6 @@
   <data name="WelcomeText.Text" xml:space="preserve"><value>Bir görüntüyü buraya bırakın ya da açın.</value></data>
   <data name="OpenButton.Content" xml:space="preserve"><value>Görüntü aç</value></data>
   <data name="OpenToolbarButton.Label" xml:space="preserve"><value>Aç (Ctrl+O)</value></data>
-  <data name="PrevButton.Label" xml:space="preserve"><value>Önceki (←)</value></data>
-  <data name="NextButton.Label" xml:space="preserve"><value>Sonraki (→)</value></data>
   <data name="ZoomOutButton.Label" xml:space="preserve"><value>Uzaklaştır (−)</value></data>
   <data name="ZoomInButton.Label" xml:space="preserve"><value>Yakınlaştır (+)</value></data>
   <data name="FitButton.Label" xml:space="preserve"><value>Pencereye sığdır (0)</value></data>
