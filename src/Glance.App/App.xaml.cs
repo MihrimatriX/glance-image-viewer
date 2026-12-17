@@ -46,8 +46,18 @@ public partial class App : Application
 
     protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        _window = new MainWindow(ViewModel);
-        _window.Activate();
+        try
+        {
+            _window = new MainWindow(ViewModel);
+            _window.Activate();
+        }
+        catch (Exception ex)
+        {
+            // Without a window this process would live on unseen, keep the instance key and swallow every later launch.
+            Log.Error("Startup failed", ex);
+            Environment.Exit(1);
+            return;
+        }
 
         var path = FileFrom(_activation);
         if (path is not null)

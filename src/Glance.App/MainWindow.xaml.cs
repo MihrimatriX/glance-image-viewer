@@ -211,9 +211,11 @@ public sealed partial class MainWindow : Window
 
     private static bool IntersectsAnyDisplay(WindowBounds b)
     {
-        foreach (var area in DisplayArea.FindAll())
+        // By index, not foreach: the native list has no IIterable, so GetEnumerator throws InvalidCastException.
+        var areas = DisplayArea.FindAll();
+        for (var i = 0; i < areas.Count; i++)
         {
-            var w = area.WorkArea;
+            var w = areas[i].WorkArea;
             var overlapX = Math.Min(b.X + b.Width, w.X + w.Width) - Math.Max(b.X, w.X);
             var overlapY = Math.Min(b.Y + b.Height, w.Y + w.Height) - Math.Max(b.Y, w.Y);
             if (overlapX >= 100 && overlapY >= 60)
