@@ -10,6 +10,7 @@ namespace Glance.Imaging;
 public sealed class RawPreviewDecoder(WicDecoder wic) : IImageDecoder
 {
     private const int MinPreviewBytes = 64 * 1024;   // skip the 160 px thumbnails
+    private const int MaxScanPasses = 4;             // work limit of the JPEG scan, in file lengths
 
     public int Priority => 10;
 
@@ -38,11 +39,14 @@ public sealed class RawPreviewDecoder(WicDecoder wic) : IImageDecoder
     public static (int Start, int Length) FindLargestJpeg(ReadOnlySpan<byte> d)
     {
         (int Start, int Length) best = default;
-        for (var i = 0; i + 4 < d.Length; i++)
+        // A real file costs about one pass, since measured streams are skipped. A crafted one can make every candidate rescan
+        // the rest of the file, which would hang the viewer and Explorer's thumbnail host: stop at the best found so far.
+        var budget = (long)MaxScanPasses * d.Length;
+        for (var i = 0; i + 4 < d.Length && budget >= 0; i++)
         {
             if (d[i] != 0xFF || d[i + 1] != 0xD8 || d[i + 2] != 0xFF)
                 continue;
-            var end = JpegEnd(d, i, out var lossy);
+            var end = JpegEnd(d, i, ref budget, out var lossy);
             if (end > 0 && lossy && end - i > best.Length)
                 best = (i, end - i);
             if (end > 0)
@@ -52,12 +56,13 @@ public sealed class RawPreviewDecoder(WicDecoder wic) : IImageDecoder
     }
 
     // Walks marker segments to SOS, then scans entropy-coded data for EOI. Returns the end offset (exclusive) or -1.
-    private static int JpegEnd(ReadOnlySpan<byte> d, int start, out bool lossy)
+    private static int JpegEnd(ReadOnlySpan<byte> d, int start, ref long budget, out bool lossy)
     {
         lossy = false;
         var p = start + 2;
         while (p + 4 <= d.Length)
         {
+            budget--;
             if (d[p] != 0xFF)
                 return -1;
             var marker = d[p + 1];
@@ -73,8 +78,10 @@ public sealed class RawPreviewDecoder(WicDecoder wic) : IImageDecoder
             if (marker != 0xDA)
                 continue;
             // Entropy data: FF00 is stuffing, FFD0–FFD7 restarts; any other marker ends the scan.
+            var scan = p;
             while (p + 1 < d.Length && !(d[p] == 0xFF && d[p + 1] != 0x00 && d[p + 1] is not (>= 0xD0 and <= 0xD7)))
                 p++;
+            budget -= p - scan;
         }
         return -1;
     }
