@@ -121,19 +121,19 @@ public sealed class MagickDecoder : IImageDecoder
     private static DecodedImage ToDecoded(MagickImage image, DecodeOptions options, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        // Attached after Read on purpose: Read replaces the native image and the monitor with it (Magick.NET 14.17.2),
+        // Attached after Read on purpose: Read replaces the native image and the monitor with it (Magick.NET 15.1.2),
         // and no coder here reports read progress anyway — the stream handles that part.
         if (ct.CanBeCanceled)
             image.Progress += (_, e) => e.Cancel |= ct.IsCancellationRequested;
         if (options.Orientation is { } forced)
-            image.Orientation = (OrientationType)forced;
+            image.Orientation = (ImageMagick.Orientation)forced;
         // WebP/JXL coders keep EXIF but don't set Orientation; HEIC/AVIF coders apply irot/imir and report TopLeft.
-        else if (image.Orientation == OrientationType.Undefined && image.GetExifProfile()?.GetValue(ExifTag.Orientation) is { Value: >= 1 and <= 8 } exif)
-            image.Orientation = (OrientationType)exif.Value;
+        else if (image.Orientation == ImageMagick.Orientation.Undefined && image.GetExifProfile()?.GetValue(ExifTag.Orientation) is { Value: >= 1 and <= 8 } exif)
+            image.Orientation = (ImageMagick.Orientation)exif.Value;
 
         // Downscale before orienting/colour-converting so both run on the small image.
-        var swapped = image.Orientation is OrientationType.LeftTop or OrientationType.RightTop
-                                        or OrientationType.RightBottom or OrientationType.LeftBottom;
+        var swapped = image.Orientation is ImageMagick.Orientation.LeftTop or ImageMagick.Orientation.RightTop
+                                        or ImageMagick.Orientation.RightBottom or ImageMagick.Orientation.LeftBottom;
         int ow = (int)(swapped ? image.Height : image.Width), oh = (int)(swapped ? image.Width : image.Height);
         if (options.MaxWidth is { } mw && options.MaxHeight is { } mh && (ow > mw || oh > mh))
         {
@@ -148,7 +148,7 @@ public sealed class MagickDecoder : IImageDecoder
         {
             // Cineon has no alpha, yet its reader starts from our transparent background colour and never fills alpha in.
             if (image.Format == MagickFormat.Cin)
-                image.Alpha(AlphaOption.Off);
+                image.Alpha(AlphaAction.Off);
             image.ColorSpace = ColorSpace.sRGB;   // film scans (Cineon, DPX): printing-density log -> display; the setter converts
         }
         else if (image.GetColorProfile() is { } profile)

@@ -1,0 +1,18 @@
+# Weekly update pull requests. Magick.NET matters most: it bundles the native decoders that parse untrusted files,
+# and their security fixes only reach Glance through a new Magick.NET version.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories: ["/src/*", "/tests/*"]
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
