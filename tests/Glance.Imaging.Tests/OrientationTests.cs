@@ -27,7 +27,7 @@ public class OrientationTests
                 for (var x = 0; x < 3; x++)
                     px.SetPixel(x, y, [(ushort)(x * 80 * 257), (ushort)(y * 200 * 257), (ushort)((x + y) * 60 * 257)]);
         source.Depth = 8;
-        source.Orientation = (OrientationType)orientation;
+        source.Orientation = (ImageMagick.Orientation)orientation;
         var exif = new ExifProfile();
         exif.SetValue(ExifTag.Orientation, (ushort)orientation);
         source.SetProfile(exif);

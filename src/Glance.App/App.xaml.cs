@@ -46,8 +46,14 @@ public partial class App : Application
 
     protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
+        string? path;
         try
         {
+            path = FileFrom(_activation);
+            // Explorer starts us in the photo's folder. Leave it before anything loads: ImageMagick reads configuration from the
+            // working directory and Windows searches it for programs and DLLs, so a folder of downloads could plant either.
+            // It also keeps that folder locked against renaming and deleting for as long as Glance runs.
+            Environment.CurrentDirectory = AppContext.BaseDirectory;
             _window = new MainWindow(ViewModel);
             _window.Activate();
         }
@@ -59,7 +65,6 @@ public partial class App : Application
             return;
         }
 
-        var path = FileFrom(_activation);
         if (path is not null)
             await ViewModel.OpenAsync(path);
 
@@ -90,5 +95,7 @@ public partial class App : Application
         commandLine is null ? null
         : Regex.Matches(commandLine, "\"([^\"]*)\"|(\\S+)")
             .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
-            .FirstOrDefault(t => !t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && (File.Exists(t) || Directory.Exists(t)));
+            .Where(t => !t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && (File.Exists(t) || Directory.Exists(t)))
+            .Select(Path.GetFullPath)   // the working directory changes right after this
+            .FirstOrDefault();
 }

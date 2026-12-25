@@ -24,13 +24,27 @@ public static class MagickSetup
     // Ghostscript (PS/EPS/PDF/AI/XPS) runs as an external process if the user has it installed; MVG/MSVG/MSL/TEXT and the
     // URL coders can read local files or the network from inside an image. None of them is a format Glance opens through
     // Magick: PDF/AI go to Windows' PDF renderer and EPS shows its embedded preview instead.
+    // MIFF/MPC, PICT/MAC, ASE, MAT and WMF/EMF are only ever reached by content sniffing under a borrowed extension; Glance
+    // offers none of them, and their readers keep turning up in security advisories.
     // ImageMagick's own defaults (EPHEMERAL, MVG, MSL, @file and |pipe paths) are repeated here because this replaces them.
     private const string Policy = """
         <policymap>
           <policy domain="coder" rights="none" pattern="{EPHEMERAL,MVG,MSVG,MSL,TEXT,TXT,URL,HTTP,HTTPS,FTP,PS,PS2,PS3,EPS,EPI,EPSI,EPSF,EPT,PDF,PDFA,XPS,AI}" />
+          <policy domain="coder" rights="none" pattern="{MIFF,MPC,CACHE,PICT,PCT,MAC,ASE,ASEPRITE,MAT,EMF,WMF,WMZ}" />
+          <policy domain="delegate" rights="none" pattern="*" />
           <policy domain="path" rights="none" pattern="@*" />
           <policy domain="path" rights="none" pattern="|*" />
         </policymap>
+        """;
+
+    // Delegates are external programs ImageMagick runs by bare name: every SVG, for one, tries "inkscape" before the built-in
+    // renderer, and Windows looks for that name in the working directory too. The policy above alone would turn that attempt
+    // into an error and fail the SVG; without an entry to look up ImageMagick goes straight to its own renderer. The list
+    // can't be empty, though: ImageMagick would fall back to its compiled-in one. This entry matches no format.
+    private const string Delegates = """
+        <delegatemap>
+          <delegate decode="glance:none" command="none" />
+        </delegatemap>
         """;
 
     private static readonly Lock Gate = new();
@@ -71,6 +85,7 @@ public static class MagickSetup
     {
         var config = ConfigurationFiles.Default;
         config.Policy.Data = Policy;
+        config.Delegates.Data = Delegates;
 
         // Initialize(config, path) leaves existing files alone, so an older policy would win: write them ourselves.
         // One folder per process kind, each file replaced atomically only when changed, so the viewer and the

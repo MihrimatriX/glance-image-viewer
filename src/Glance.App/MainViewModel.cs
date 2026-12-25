@@ -424,7 +424,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void ShowInExplorer()
     {
         if (_nav.Current is { } path)
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{path}\"") { UseShellExecute = false });
     }
 
     public void Dispose()

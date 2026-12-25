@@ -32,7 +32,7 @@ public class MagickDecoderTests
     [Fact]
     public async Task Exif_orientation_is_applied()
     {
-        using var file = Encode(MagickFormat.WebP, 60, 40, img => { var exif = new ExifProfile(); exif.SetValue(ExifTag.Orientation, (ushort)6); img.SetProfile(exif); img.Orientation = OrientationType.RightTop; });
+        using var file = Encode(MagickFormat.WebP, 60, 40, img => { var exif = new ExifProfile(); exif.SetValue(ExifTag.Orientation, (ushort)6); img.SetProfile(exif); img.Orientation = ImageMagick.Orientation.RightTop; });
         var image = await Router.DecodeAsync(file, ".webp", new DecodeOptions(30, 30), Ct);
 
         Assert.Equal((40, 60), (image.OriginalWidth, image.OriginalHeight));

@@ -62,7 +62,7 @@ public static class ImageEditor
             image.FilterType = FilterType.Lanczos;
             image.Resize(new MagickGeometry((uint)w, (uint)h) { IgnoreAspectRatio = true });
         }
-        image.Orientation = OrientationType.TopLeft;   // pixels are upright now; keeps EXIF consistent
+        image.Orientation = ImageMagick.Orientation.TopLeft;   // pixels are upright now; keeps EXIF consistent
         if (format.Lossy)
             image.Quality = (uint)Math.Clamp(edit.Quality, 1, 100);
         image.Write(destination, MagickFormatFor(format));
