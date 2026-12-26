@@ -91,9 +91,8 @@ public sealed partial class MainViewModel
                     BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
                     new BitmapTransform(), ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
 
-                var dir = Path.Combine(Settings.DataFolder, "clipboard");
-                Directory.CreateDirectory(dir);
-                var target = Path.Combine(dir, $"clipboard-{DateTime.Now:yyyyMMdd-HHmmss}.png");
+                Directory.CreateDirectory(PastedImages.Folder);
+                var target = PastedImages.NewPath(DateTime.Now);
                 using (var mem = new InMemoryRandomAccessStream())
                 {
                     var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, mem);

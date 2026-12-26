@@ -48,6 +48,7 @@ public static partial class Program
         finally
         {
             CleanAppTemp();
+            PastedImages.DeleteOld(PastedImages.Folder, DateTime.UtcNow);   // on exit, so never the image being opened
         }
         return 0;
     }
