@@ -133,6 +133,8 @@ dotnet publish src/Glance.App -c Release -r win-x64 -o out/Glance
 
 Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Çeviriler `src/Glance.App/Strings/<dil>/Resources.resw` dosyalarındadır; yeni bir dil eklemek için `en-US` klasörünü kopyalayın.
 
+Bir güvenlik sorunu mu buldunuz? Lütfen issue açmak yerine [gizli olarak bildirin](../../security/advisories/new).
+
 ## Lisans
 
 Glance, **GNU Genel Kamu Lisansı v3.0 veya sonrası** altında özgür yazılımdır — bkz. [LICENSE](LICENSE).

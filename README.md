@@ -133,6 +133,8 @@ Every merge to `main` that changes the app publishes a new release automatically
 
 Bug reports and pull requests are welcome. Translations live in `src/Glance.App/Strings/<language>/Resources.resw`; copy `en-US` to add a language.
 
+Found a security problem? Please [report it privately](../../security/advisories/new) instead of opening an issue.
+
 ## License
 
 Glance is free software under the **GNU General Public License v3.0 or later** — see [LICENSE](LICENSE).
