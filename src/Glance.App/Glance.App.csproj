@@ -62,4 +62,29 @@
       <Content Include="$(ThumbsDir)Glance.Thumbnails.dll" Link="Glance.Thumbnails.dll" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
+
+  <!-- Release publishes carry the licence texts: ours, and under licenses\ those of everything shipped. Each package's own
+       files are taken from the package, so they follow its version; licenses\ in the repository holds only the texts of
+       packages that contain none. -->
+  <Target Name="IncludeLicenses" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolvePackageAssets;ResolveFrameworkReferences" Condition="'$(_IsPublishing)' == 'true'">
+    <ItemGroup>
+      <_LicensedCopy Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" />
+      <_LicensedPackage Include="@(_LicensedCopy->'%(NuGetPackageId)')" Folder="$(NuGetPackageRoot)%(NuGetPackageId)\%(NuGetPackageVersion)" />
+      <_LicensedPackage Include="@(ResolvedRuntimePack->WithMetadataValue('FrameworkName', 'Microsoft.NETCore.App')->'%(NuGetPackageId)')" Folder="%(ResolvedRuntimePack.PackageDirectory)" />
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_LicensedPackage)">
+      <Output TaskParameter="Filtered" ItemName="_LicensedPackageOnce" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <_LicenseText Include="%(_LicensedPackageOnce.Folder)\*license*.*;%(_LicensedPackageOnce.Folder)\*notice*.*" Package="%(_LicensedPackageOnce.Identity)" />
+      <Content Include="@(_LicenseText)" Link="licenses\%(_LicenseText.Package)\%(_LicenseText.Filename)%(_LicenseText.Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <_OwnLicenseText Include="..\..\licenses\*.txt" />
+      <Content Include="@(_OwnLicenseText)" Link="licenses\%(_OwnLicenseText.Filename)%(_OwnLicenseText.Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <Content Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+      <Content Include="..\..\THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <!-- Magick.NET's file carries the LGPL texts and the exact source commits; a release must not go out without it. -->
+    <Error Condition="'@(_LicenseText->WithMetadataValue('Package', 'Magick.NET-Q16-HDRI-AnyCPU'))' == ''"
+           Text="Licence texts not found in the NuGet packages." />
+  </Target>
 </Project>

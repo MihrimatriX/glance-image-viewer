@@ -102,7 +102,7 @@ Varsayılan uygulamayı yalnızca siz seçebilirsiniz (Windows kuralı). Glance 
 
 ## Gizlilik
 
-Glance hiçbir ağ bağlantısı kurmaz. Telemetri, güncelleme kontrolü ya da hesap yoktur. Tarayıcı yalnızca bilgi panelinde "Haritada aç"a tıkladığınızda açılır. Ayarlar, hata kayıtları ve geçici çalışma dosyaları yalnızca uygulamanın kendi klasöründeki `data\` altında tutulur; AppData, Temp veya Windows Son Kullanılanlar'da kalıntı bırakılmaz.
+Glance hiçbir ağ bağlantısı kurmaz. Telemetri, güncelleme kontrolü ya da hesap yoktur. Tarayıcı yalnızca bilgi panelinde "Haritada aç"a tıkladığınızda açılır. Ayarlar, hata kayıtları ve geçici çalışma dosyaları yalnızca uygulamanın kendi klasöründeki `data\` altında tutulur; AppData, Temp veya Windows Son Kullanılanlar'da kalıntı bırakılmaz. Ctrl+V ile yapıştırılan görseller de oraya kaydedilir ve 30 gün değiştirilmezse silinir; saklamak istediğinizi *Farklı kaydet* ile kaydedin.
 
 ## Kaynaktan derleme
 
@@ -132,6 +132,8 @@ dotnet publish src/Glance.App -c Release -r win-x64 -o out/Glance
 ## Katkı
 
 Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Çeviriler `src/Glance.App/Strings/<dil>/Resources.resw` dosyalarındadır; yeni bir dil eklemek için `en-US` klasörünü kopyalayın.
+
+Bir güvenlik sorunu mu buldunuz? Lütfen issue açmak yerine [gizli olarak bildirin](../../security/advisories/new).
 
 ## Lisans
 
