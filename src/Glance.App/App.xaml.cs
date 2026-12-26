@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Glance.Core;
 using Glance.Imaging;
 using Microsoft.Extensions.DependencyInjection;
@@ -86,16 +85,7 @@ public partial class App : Application
     private static string? FileFrom(AppActivationArguments args) => args.Data switch
     {
         IFileActivatedEventArgs file => file.Files.FirstOrDefault()?.Path,
-        ILaunchActivatedEventArgs launch => FirstExistingPath(launch.Arguments),
+        ILaunchActivatedEventArgs launch => LaunchArguments.FirstExistingPath(launch.Arguments),
         _ => null,
     };
-
-    // Arguments may or may not start with the exe; take the first token that is an existing file or folder.
-    private static string? FirstExistingPath(string? commandLine) =>
-        commandLine is null ? null
-        : Regex.Matches(commandLine, "\"([^\"]*)\"|(\\S+)")
-            .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
-            .Where(t => !t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && (File.Exists(t) || Directory.Exists(t)))
-            .Select(Path.GetFullPath)   // the working directory changes right after this
-            .FirstOrDefault();
 }
